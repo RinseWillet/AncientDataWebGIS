@@ -21,6 +21,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -69,6 +70,24 @@ class JwtSecurityIntegrationTests {
                 .andExpect(status().isForbidden());
 
         verify(roadService, never()).save(any(RoadDTO.class));
+    }
+
+    @Test
+    void shouldServeBasemapStylesWithoutJwt() throws Exception {
+        mockMvc.perform(get("/basemaps/test-style.json"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void shouldRejectWritingToBasemapsWithoutJwt() throws Exception {
+        mockMvc.perform(post("/basemaps/test-style.json"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldRejectUnlistedStaticPathWithoutJwt() throws Exception {
+        mockMvc.perform(get("/private/test-style.json"))
+                .andExpect(status().isUnauthorized());
     }
 
     private String validRoadPayload() {

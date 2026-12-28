@@ -39,14 +39,14 @@
           <RasterSymbolizer>
             <Opacity>1.0</Opacity>
             <ColorMap type="ramp">
-              <ColorMapEntry color="#2c1a4d" quantity="-25"  label="-25m (mining district low)" />
-              <ColorMapEntry color="#3a6ea5" quantity="0"    label="0m" />
-              <ColorMapEntry color="#7fb069" quantity="25"   label="25m" />
-              <ColorMapEntry color="#c9d16b" quantity="50"   label="50m" />
-              <ColorMapEntry color="#e8b84b" quantity="75"   label="75m" />
-              <ColorMapEntry color="#c9772e" quantity="100"  label="100m" />
-              <ColorMapEntry color="#8b4a2b" quantity="125"  label="125m" />
-              <ColorMapEntry color="#f2f2f2" quantity="155"  label="155m+ (moraine crests)" />
+              <ColorMapEntry color="#1F2E3A" quantity="-25"  label="-25m (mining district low)" />
+              <ColorMapEntry color="#3F5E68" quantity="0"    label="0m" />
+              <ColorMapEntry color="#6F8C7E" quantity="25"   label="25m" />
+              <ColorMapEntry color="#97A67E" quantity="50"   label="50m" />
+              <ColorMapEntry color="#B3B07A" quantity="75"   label="75m" />
+              <ColorMapEntry color="#D4B872" quantity="100"  label="100m" />
+              <ColorMapEntry color="#E4D29E" quantity="125"  label="125m" />
+              <ColorMapEntry color="#F4EBD2" quantity="155"  label="155m+ (moraine crests)" />
             </ColorMap>
           </RasterSymbolizer>
         </Rule>
