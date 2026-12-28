@@ -63,6 +63,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Allow static frontend resources
                         .requestMatchers("/", "/index.html", "/assets/**", "/favicon.ico").permitAll()
+                        // Per-theme map styles, fetched by MapLibre without a token
+                        .requestMatchers(HttpMethod.GET, "/basemaps/**").permitAll()
                         // API endpoints
                         .requestMatchers(HttpMethod.GET, SITES_URL).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/sites/*/modern-reference").hasAnyRole(USER, ADMIN)
