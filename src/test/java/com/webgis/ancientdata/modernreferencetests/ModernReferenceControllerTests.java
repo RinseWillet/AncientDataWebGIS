@@ -59,7 +59,7 @@ class ModernReferenceControllerTests {
         Random random = new Random();
         String shortRef = UUID.randomUUID().toString();
         String fullRef = UUID.randomUUID().toString();
-        String url = UUID.randomUUID().toString();
+        String url = "https://example.org/reference";
 
         modernReference = new ModernReference(shortRef, fullRef, url);
 
@@ -74,7 +74,7 @@ class ModernReferenceControllerTests {
         modernReferenceJSON = new JSONObject();
         modernReferenceJSON.put("shortRef", shortRef);
         modernReferenceJSON.put("fullRef", fullRef);
-        modernReferenceJSON.put("URL", url);
+        modernReferenceJSON.put("url", url);
 
         modernReferenceDTOList = Collections.singletonList(modernReferenceDTO);
 
@@ -185,6 +185,19 @@ class ModernReferenceControllerTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalidJson))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void shouldRejectUpdatingWithNonWebReferenceUrl() throws Exception {
+        String reference = new JSONObject(modernReferenceJSON.toString())
+                .put("url", "ftp://example.org/reference").toString();
+
+        mockMvc.perform(MockMvcRequestBuilders.put("/api/modernreferences/" + modernReference.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(reference))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(modernReferenceService);
     }
 
     @Test

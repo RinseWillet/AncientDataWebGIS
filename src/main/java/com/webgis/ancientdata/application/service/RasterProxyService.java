@@ -14,13 +14,19 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 import java.net.URI;
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
- * Forwards read-only OGC service requests (WMS/WMTS/GWC) to the internal
- * GeoServer container. GeoServer's admin REST API and web admin UI stay
- * LAN/WARP-only — this proxy never forwards to them (see ADR-012).
+ * Forwards WMS map requests for layers in the public raster catalog.
  */
 @Service
 public class RasterProxyService {
@@ -45,11 +51,18 @@ public class RasterProxyService {
      * applied when GeoServer/GWC didn't already specify its own Cache-Control. */
     private static final String DEFAULT_CACHE_CONTROL = "public, max-age=3600";
 
+    private static final Pattern WMS_PATH = Pattern.compile("/([\\w-]+)/wms");
+    private static final Set<String> WMS_PARAMS = Set.of(
+            "service", "request", "layers", "styles", "format", "transparent", "version",
+            "width", "height", "crs", "srs", "bbox", "tiled");
+
     private final GeoServerProxyConfig config;
+    private final RasterCatalogService rasterCatalog;
     private final RestClient restClient;
 
-    public RasterProxyService(GeoServerProxyConfig config) {
+    public RasterProxyService(GeoServerProxyConfig config, RasterCatalogService rasterCatalog) {
         this.config = config;
+        this.rasterCatalog = rasterCatalog;
         this.restClient = RestClient.create();
     }
 
@@ -58,19 +71,27 @@ public class RasterProxyService {
      * @param queryString raw query string (may be null)
      */
     public ResponseEntity<StreamingResponseBody> forward(String subPath, String queryString) {
-        if (isDeniedPath(subPath)) {
-            logger.warn("Blocked raster proxy request to admin path: {}", subPath);
+        var path = WMS_PATH.matcher(subPath);
+        if (!path.matches()) {
+            logger.warn("Blocked non-WMS raster proxy path: {}", subPath);
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
 
-        String targetUrl = config.getInternalUrl() + subPath + (queryString != null ? "?" + queryString : "");
-
         try {
-            // subPath/queryString are already percent-encoded as received from the client.
-            // uri(URI) is used instead of uri(String) so RestClient treats it as a fully
-            // composed URI and forwards it verbatim, rather than as a template it re-encodes
-            // (which would double-encode e.g. "%2C" into "%252C" and corrupt query params).
-            URI uri = URI.create(targetUrl);
+            Map<String, String> params = parseWmsParams(queryString);
+            String layer = params.get("layers");
+            if (!"WMS".equalsIgnoreCase(params.get("service"))
+                    || !"GetMap".equalsIgnoreCase(params.get("request"))
+                    || layer == null || !layer.startsWith(path.group(1) + ":")
+                    || layer.contains(",") || !rasterCatalog.isPublished(layer)) {
+                logger.warn("Blocked raster proxy request outside the public catalog: {}", subPath);
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
+
+            String query = params.entrySet().stream()
+                    .map(param -> param.getKey() + "=" + URLEncoder.encode(param.getValue(), StandardCharsets.UTF_8))
+                    .collect(Collectors.joining("&"));
+            URI uri = URI.create(config.getInternalUrl() + subPath + "?" + query);
             // exchange(fn, false) keeps the upstream ClientHttpResponse open past this callback
             // instead of closing it once headers are read, so the StreamingResponseBody below can
             // pipe the body straight to the client in bounded chunks - a large upstream DEM/GeoTIFF
@@ -120,8 +141,19 @@ public class RasterProxyService {
         }
     }
 
-    private boolean isDeniedPath(String subPath) {
-        String lower = subPath.toLowerCase();
-        return lower.contains("/rest/") || lower.contains("/web/");
+    private Map<String, String> parseWmsParams(String queryString) {
+        Map<String, String> params = new LinkedHashMap<>();
+        if (queryString == null || queryString.isEmpty()) return params;
+
+        for (String part : queryString.split("&", -1)) {
+            int separator = part.indexOf('=');
+            if (separator <= 0) throw new IllegalArgumentException("Invalid WMS parameter");
+            String name = part.substring(0, separator).toLowerCase(Locale.ROOT);
+            if (!WMS_PARAMS.contains(name) || params.containsKey(name)) {
+                throw new IllegalArgumentException("Unsupported or duplicate WMS parameter");
+            }
+            params.put(name, URLDecoder.decode(part.substring(separator + 1), StandardCharsets.UTF_8));
+        }
+        return params;
     }
 }

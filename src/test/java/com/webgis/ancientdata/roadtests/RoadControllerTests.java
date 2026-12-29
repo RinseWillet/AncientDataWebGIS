@@ -68,7 +68,7 @@ class RoadControllerTests {
                 1L + random.nextInt(999),
                 UUID.randomUUID().toString(),
                 UUID.randomUUID().toString(),
-                UUID.randomUUID().toString()
+                "https://example.org/reference"
         );
         modernReferenceDTOList = List.of(modernReferenceDTO);
     }

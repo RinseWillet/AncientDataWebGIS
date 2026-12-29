@@ -6,6 +6,7 @@ import com.webgis.ancientdata.domain.model.VisibilityStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
 
@@ -13,5 +14,7 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
             TargetType targetType, Long targetId, VisibilityStatus visibilityStatus);
 
     List<MediaAsset> findByTargetTypeAndTargetId(TargetType targetType, Long targetId);
+
+    Optional<MediaAsset> findByStorageKeyAndVisibilityStatus(String storageKey, VisibilityStatus visibilityStatus);
 }
 

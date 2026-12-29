@@ -70,20 +70,39 @@ class MediaControllerTests {
     @Test
     void serveFile_publicAccess_returns200() throws Exception {
         ByteArrayResource resource = new ByteArrayResource(new byte[]{1, 2, 3});
-        when(mediaService.loadFile("site/42/abc.jpg")).thenReturn(resource);
+        when(mediaService.loadPublicFile("site/42/abc.jpg")).thenReturn(resource);
 
         mockMvc.perform(get("/api/media/files/site/42/abc.jpg"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Cache-Control", "public, max-age=86400"));
+                .andExpect(header().string("Cache-Control", "no-store"));
     }
 
     @Test
     void serveFile_notFound_returns404() throws Exception {
-        when(mediaService.loadFile(anyString()))
+        when(mediaService.loadPublicFile(anyString()))
                 .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Media asset not found"));
 
         mockMvc.perform(get("/api/media/files/site/99/missing.jpg"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void preview_withUserRole_returns403() throws Exception {
+        mockMvc.perform(get("/api/media/admin/1/file")).andExpect(status().isForbidden());
+        verifyNoInteractions(mediaService);
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void preview_withAdminRole_returnsNonCacheableImage() throws Exception {
+        var image = new ByteArrayResource(new byte[]{1, 2, 3});
+        when(mediaService.loadAdminFile(1L)).thenReturn(new MediaService.MediaFile(image, "image/png"));
+
+        mockMvc.perform(get("/api/media/admin/1/file"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/png"))
+                .andExpect(header().string("Cache-Control", "no-store"));
     }
 
     // --- Admin upload ---

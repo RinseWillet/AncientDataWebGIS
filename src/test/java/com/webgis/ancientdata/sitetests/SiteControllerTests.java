@@ -75,7 +75,7 @@ class SiteControllerTests {
 		Long id = 1L + random.nextInt(999);
 		String shortRef = UUID.randomUUID().toString();
 		String fullRef = UUID.randomUUID().toString();
-		String url = UUID.randomUUID().toString();
+		String url = "https://example.org/reference";
 
 		modernReferenceDTO = new ModernReferenceDTO(id, shortRef, fullRef, url);
 		modernReferenceDTOList = List.of(modernReferenceDTO);

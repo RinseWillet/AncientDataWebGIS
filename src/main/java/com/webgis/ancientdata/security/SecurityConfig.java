@@ -82,7 +82,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/ancientreferences/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/media").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/media/files/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/media/admin").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/api/media/admin", "/api/media/admin/**").hasRole(ADMIN)
                         .requestMatchers(HttpMethod.POST, MEDIA_URL).hasRole(ADMIN)
                         .requestMatchers(HttpMethod.PATCH, MEDIA_URL).hasRole(ADMIN)
                         .requestMatchers(HttpMethod.DELETE, MEDIA_URL).hasRole(ADMIN)
