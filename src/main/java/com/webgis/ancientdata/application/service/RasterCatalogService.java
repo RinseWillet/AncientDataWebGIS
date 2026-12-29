@@ -40,6 +40,11 @@ public class RasterCatalogService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public boolean isPublished(String source) {
+        return rasterLayerRepository.existsBySource(source);
+    }
+
     public RasterLayerDTO create(RasterLayerCreateRequest request) {
         validate(request.name(), request.source(), request.bounds(), request.zoom(), request.attribution());
 

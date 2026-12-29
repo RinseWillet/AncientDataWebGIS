@@ -26,6 +26,7 @@ An Architecture Decision Record captures a single decision, its context, the alt
 | [ADR-014](./ADR-014-positron-basemap-vector-tiles.md) | Positron Basemap — CARTO Raster to OpenFreeMap Vector Tiles | Accepted | 2026-08-31 | This directory |
 | [ADR-015](./ADR-015-oversized-media-resize-strategy.md) | Oversized Media Resize Strategy — Plain `ImageIO`, Downscale-to-Fit on Upload | Accepted | 2026-09-24 | This directory |
 | [ADR-016](./ADR-016-nas-outage-postmortem.md) | 2026-08-20 NAS Host-Wide Outage — Postmortem and Resilience Follow-up | Accepted | 2026-09-28 | This directory |
+| [ADR-017](./ADR-017-public-content-and-jwt-boundaries.md) | Public Content and JWT Boundaries | Proposed | 2026-12-29 | This directory |
 
 ## How to create a new ADR
 

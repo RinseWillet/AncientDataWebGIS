@@ -7,7 +7,7 @@ import com.webgis.ancientdata.domain.dto.MediaUploadRequest;
 import com.webgis.ancientdata.domain.model.TargetType;
 import com.webgis.ancientdata.domain.model.VisibilityStatus;
 import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
+import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -77,12 +77,22 @@ public class MediaController {
         // {*storageKey} captures the wildcard tail including its leading "/"
         storageKey = storageKey.substring(1);
 
-        Resource resource = mediaService.loadFile(storageKey);
+        Resource resource = mediaService.loadPublicFile(storageKey);
 
         return ResponseEntity.ok()
-                .header(HttpHeaders.CACHE_CONTROL, "public, max-age=86400")
+                .cacheControl(CacheControl.noStore())
                 .contentType(MediaType.parseMediaType(detectContentType(storageKey)))
                 .body(resource);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/admin/{id}/file")
+    public ResponseEntity<Resource> serveAdminFile(@PathVariable Long id) {
+        MediaService.MediaFile file = mediaService.loadAdminFile(id);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .contentType(MediaType.parseMediaType(file.mimeType()))
+                .body(file.resource());
     }
 
     @PreAuthorize("hasRole('ADMIN')")

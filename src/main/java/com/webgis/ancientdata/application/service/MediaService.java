@@ -141,7 +141,23 @@ public class MediaService {
     }
 
     @Transactional(readOnly = true)
-    public Resource loadFile(String storageKey) {
+    public Resource loadPublicFile(String storageKey) {
+        MediaAsset asset = mediaAssetRepository.findByStorageKeyAndVisibilityStatus(storageKey, VisibilityStatus.APPROVED)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, ErrorMessages.MEDIA_NOT_FOUND));
+        return loadFile(asset);
+    }
+
+    @Transactional(readOnly = true)
+    public MediaFile loadAdminFile(Long id) {
+        MediaAsset asset = mediaAssetRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, ErrorMessages.MEDIA_NOT_FOUND));
+        return new MediaFile(loadFile(asset), asset.getMimeType());
+    }
+
+    public record MediaFile(Resource resource, String mimeType) {}
+
+    private Resource loadFile(MediaAsset asset) {
+        String storageKey = asset.getStorageKey();
         try {
             return mediaStorageService.load(storageKey);
         } catch (IOException e) {

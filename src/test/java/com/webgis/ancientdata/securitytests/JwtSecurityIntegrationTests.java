@@ -53,6 +53,15 @@ class JwtSecurityIntegrationTests {
     }
 
     @Test
+    void shouldRejectMalformedBearerToken() throws Exception {
+        mockMvc.perform(get("/api/media/admin")
+                        .header("Authorization", "Bearer not-a-token")
+                        .param("targetType", "SITE")
+                        .param("targetId", "42"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void shouldForbidCreateRoadWithValidJwtWhenApiIsReadOnlyForGeodata() throws Exception {
         User user = new User();
         user.setUsername("jwt-user");

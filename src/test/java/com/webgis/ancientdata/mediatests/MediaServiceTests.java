@@ -17,6 +17,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
@@ -57,6 +59,30 @@ class MediaServiceTests {
 
     private void setBaseUrl() {
         ReflectionTestUtils.setField(mediaService, "mediaBaseUrl", "http://localhost:8081/api/media/files");
+    }
+
+    @Test
+    void loadPublicFile_loadsApprovedAsset() throws IOException {
+        String key = "site/42/approved.jpg";
+        var asset = new MediaAsset();
+        asset.setStorageKey(key);
+        var image = new ByteArrayResource(new byte[]{1, 2, 3});
+        when(mediaAssetRepository.findByStorageKeyAndVisibilityStatus(key, VisibilityStatus.APPROVED))
+                .thenReturn(Optional.of(asset));
+        when(mediaStorageService.load(key)).thenReturn(image);
+
+        assertSame(image, mediaService.loadPublicFile(key));
+    }
+
+    @Test
+    void loadPublicFile_neverReadsStorageWithoutAnApprovedAsset() {
+        String key = "site/42/hidden.jpg";
+        when(mediaAssetRepository.findByStorageKeyAndVisibilityStatus(key, VisibilityStatus.APPROVED))
+                .thenReturn(Optional.empty());
+
+        var error = assertThrows(ResponseStatusException.class, () -> mediaService.loadPublicFile(key));
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
+        verifyNoInteractions(mediaStorageService);
     }
 
     @Test

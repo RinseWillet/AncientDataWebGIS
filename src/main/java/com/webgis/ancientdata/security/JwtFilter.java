@@ -9,6 +9,9 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -39,25 +42,23 @@ public class JwtFilter extends OncePerRequestFilter {
         String token = authHeader.substring(7);
 
         try {
-            String username = jwtUtil.extractUsername(token);
-
-            // Validate token before proceeding
-            if (username == null || !jwtUtil.validateToken(token, username)) {
+            Jwt jwt = jwtUtil.decode(token);
+            String username = jwt.getSubject();
+            Object role = jwt.getClaims().get("role");
+            if (username == null || !(role instanceof String roleName) || roleName.isBlank()) {
                 filterChain.doFilter(httpServletRequest, httpServletResponse);
                 return;
             }
 
             if (SecurityContextHolder.getContext().getAuthentication() == null) {
-                String role = jwtUtil.extractClaim(token, claims -> claims.get("role", String.class));
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-                UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(userDetails, null, List.of(new SimpleGrantedAuthority("ROLE_" + role)));
+                UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(userDetails, null, List.of(new SimpleGrantedAuthority("ROLE_" + roleName)));
 
                 authenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(httpServletRequest));
                 SecurityContextHolder.getContext().setAuthentication(authenticationToken);
             }
-        } catch (Exception e) {
-            // Token is invalid, expired, or tampered - continue without authentication
-            // The security chain will handle unauthorized access appropriately
+        } catch (JwtException | UsernameNotFoundException e) {
+            // The security chain handles requests without valid authentication.
         }
 
         filterChain.doFilter(httpServletRequest, httpServletResponse);
