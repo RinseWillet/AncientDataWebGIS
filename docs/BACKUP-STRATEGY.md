@@ -240,12 +240,19 @@ tar -xzf ancientdata-backup-20260611-150000-geoserver.tar.gz
 
 # Restore to the NAS bind-mounted path, then fix ownership/permissions
 # (see ancientdataworkspace/docs/deployment-recovery.md §11.F for the full
-# rationale — GeoServer's container UID/GID must be able to write here)
+# rationale — GeoServer's container UID/GID must be able to write here).
+# The compose file sets CHOWN_DATA_DIR=false, so the container no longer
+# fixes ownership itself: data_dir must be owned by the image's 2000:2000.
 sudo rm -rf /volume1/docker/ancientdata/geoserver
 sudo cp -r geoserver /volume1/docker/ancientdata/geoserver
-sudo chown -R 1000:1000 /volume1/docker/ancientdata/geoserver
+sudo chown -R 2000:2000 /volume1/docker/ancientdata/geoserver
 sudo find /volume1/docker/ancientdata/geoserver -type d -exec chmod 775 {} \;
 sudo find /volume1/docker/ancientdata/geoserver -type f -exec chmod 664 {} \;
+
+# Keep the restored security config: without this marker the image
+# overwrites data_dir/security with its defaults on startup.
+sudo mkdir -p /volume1/docker/ancientdata/geoserver-settings
+sudo touch /volume1/docker/ancientdata/geoserver-settings/.security.lock
 
 cd /volume1/docker/AncientDataWebGIS
 docker compose up -d --force-recreate geoserver

@@ -56,10 +56,18 @@ services:
     environment:
       - GEOSERVER_ADMIN_PASSWORD=${GEOSERVER_ADMIN_PASSWORD}
       - GEOSERVER_DATA_DIR=/opt/geoserver/data_dir
+      # The image's startup chown recurses into the read-only rastermaps mount
+      # and exits. data_dir must be owned by 2000:2000 on the host instead
+      # (see docs/BACKUP-STRATEGY.md).
+      - CHOWN_DATA_DIR=false
+      - SHOW_PASSWORD=false
       - INITIAL_MEMORY=256M
       - MAXIMUM_MEMORY=768M
     volumes:
       - /volume1/docker/ancientdata/geoserver:/opt/geoserver/data_dir:rw
+      # Holds .security.lock. Without it, a recreated container resets
+      # data_dir/security to the image defaults.
+      - /volume1/docker/ancientdata/geoserver-settings:/settings:rw
       # Raw source rasters (GeoTIFFs), kept in their own top-level NAS
       # directory — separate from GeoServer's own operational data_dir
       # (security config, workspace/store config, GWC tile cache) so it can
