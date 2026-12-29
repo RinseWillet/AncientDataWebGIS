@@ -57,8 +57,8 @@ CREATE TRIGGER trg_raster_layer_updated_at
     FOR EACH ROW EXECUTE FUNCTION set_raster_layer_updated_at();
 
 -- Grant access to the application user
-GRANT ALL PRIVILEGES ON TABLE raster_layer TO webgis_client;
-GRANT USAGE, SELECT ON SEQUENCE raster_layer_id_seq TO webgis_client;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE raster_layer TO webgis_client;
+GRANT USAGE ON SEQUENCE raster_layer_id_seq TO webgis_client;
 
 -- Seed data: transcribed verbatim from RasterCatalogService.java's static
 -- CATALOG list (E3-2), in the same order, so `id` ordering preserves the

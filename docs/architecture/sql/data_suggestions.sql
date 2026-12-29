@@ -24,3 +24,7 @@ CREATE INDEX IF NOT EXISTS idx_data_suggestions_status_created
 CREATE INDEX IF NOT EXISTS idx_data_suggestions_submitter
     ON data_suggestions (submitter_username, created_at DESC);
 
+-- Grant access to the application user
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE data_suggestions TO webgis_client;
+GRANT USAGE ON SEQUENCE data_suggestions_id_seq TO webgis_client;
+

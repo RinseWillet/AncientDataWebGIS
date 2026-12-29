@@ -50,7 +50,7 @@ DATABASE_USER=...
 DATABASE_PASSWORD=...
 ```
 
-`DATABASE_*` are the credentials `pg_dump` connects with — typically the same superuser account used by `scripts/backup.sh` (not the app's own limited `DB_USER`/`DB_PASSWORD`), since a full dump needs broader read access.
+`DATABASE_*` are the credentials `pg_dump` connects with. In production they come from `POSTGRES_USER`/`POSTGRES_PASSWORD` (see `docker-compose.yml`), the same pair `scripts/backup.sh` uses, and should be the read-only `webgis_backup` role, not a superuser and not the app's own `DB_USER`. See `docs/architecture/sql/roles.sql`.
 
 The Docker image includes the `postgresql-client` package so `pg_dump` is available at runtime (see `Dockerfile`).
 
@@ -148,9 +148,9 @@ ancientdata-backup-20260611-150000.tar.gz
 ### Configuration
 
 Script reads from environment:
-- `DATABASE_HOST` — PostgreSQL host (default: 84.84.172.110)
+- `DATABASE_HOST` — PostgreSQL host (set in .env)
 - `DATABASE_PORT` — PostgreSQL port (default: 2665)
-- `POSTGRES_USER` — DB user (default: postgres)
+- `POSTGRES_USER` — DB user (default: postgres; in production the read-only `webgis_backup` role, see `docs/architecture/sql/roles.sql`)
 - `POSTGRES_PASSWORD` — DB password (required, use .env)
 - `POSTGRES_DB` — database name (default: webGIS_DB)
 - `MEDIA_STORAGE_PATH` — media directory (default: /volume1/docker/ancientdata/media)
@@ -227,8 +227,11 @@ cp -r var/ancientdata-backup-20260611-150000-media/media/* /volume1/docker/ancie
 # Extract database dump
 tar -xzf ancientdata-backup-20260611-150000.tar.gz
 
-# Restore to PostgreSQL
-PGPASSWORD="password" psql -h 84.84.172.110 -p 2665 -U postgres -d webGIS_DB < ancientdata-backup-20260611-150000-db.sql
+# Restore to PostgreSQL (needs a role that can write, not webgis_backup).
+# Run on the NAS; read -rs keeps the password out of shell history.
+read -rs PGPASSWORD && export PGPASSWORD
+psql -h <db-host> -p 2665 -U <admin-user> -d webGIS_DB < ancientdata-backup-20260611-150000-db.sql
+unset PGPASSWORD
 ```
 
 ### Restore GeoServer Settings Only

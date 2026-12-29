@@ -25,6 +25,6 @@ CREATE INDEX IF NOT EXISTS idx_backup_history_type_started
     ON backup_history (backup_type, started_at DESC);
 
 -- Grant access to the application user
-GRANT ALL PRIVILEGES ON TABLE backup_history TO webgis_client;
-GRANT USAGE, SELECT ON SEQUENCE backup_history_id_seq TO webgis_client;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE backup_history TO webgis_client;
+GRANT USAGE ON SEQUENCE backup_history_id_seq TO webgis_client;
 
